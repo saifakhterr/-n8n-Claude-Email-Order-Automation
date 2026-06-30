@@ -1,0 +1,66 @@
+# n8n + Claude: Email Order Automation
+
+An **n8n workflow** that watches an inbox, uses the **Anthropic Claude API** to
+read incoming customer emails, extracts any food order into clean structured
+data, and logs it to a Google Sheet — fully automated, no human reading required.
+
+Built with a small Berlin restaurant in mind: orders that arrive as free-text
+emails ("Hi, can I get 2 doner with extra garlic sauce, delivery to ...") get
+turned into a tidy row in a spreadsheet the kitchen can actually work from.
+
+## How the workflow runs
+
+```
+Schedule (every 5 min)
+        |
+   Get unread emails  (Gmail)
+        |
+   Parse with Claude  (HTTP -> Anthropic API)
+        |
+   Extract JSON       (Code node)
+        |
+   Is it an order?    (IF node)
+        |
+   Log to Google Sheet
+```
+
+Claude is prompted to return strict JSON like:
+
+```json
+{
+  "customer_name": "Lena",
+  "items": [{ "name": "Döner", "qty": 2 }],
+  "delivery": true,
+  "address": "Liebenwalder Str. 28, Berlin",
+  "notes": "extra garlic sauce"
+}
+```
+
+Emails that aren't orders are dropped automatically (`{"is_order": false}`).
+
+## Why I built it
+
+I wanted a real, end-to-end **automation pipeline** rather than a single script:
+a trigger, an LLM doing the hard part (understanding messy human text), a
+decision branch, and a real destination. This is the pattern behind most
+practical "AI automation" work — the model is one node in a larger flow.
+
+## Setup
+
+1. Import `workflow.json` into n8n (Workflows → Import from File).
+2. Add credentials:
+   - **Gmail** OAuth2 (for reading the inbox)
+   - **Header Auth** for the HTTP node: header `x-api-key` = your Anthropic API key
+   - **Google Sheets** OAuth2
+3. Set an environment variable `ORDERS_SHEET_ID` to your target sheet's ID.
+4. Activate the workflow.
+
+## How it could be extended
+
+- Send an auto-confirmation email back to the customer
+- Push urgent/large orders to a Slack or Telegram channel
+- Add a totals/pricing lookup so the sheet calculates order value
+
+---
+
+Built by Saif Akhter Siddiqi as part of an AI automation portfolio.
